@@ -1,0 +1,61 @@
+name: macOS
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # Named explicitly to get `-eo pipefail`; the implicit default is `bash -e`
+    shell: bash
+
+jobs:
+  bootstrap:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install shellcheck
+        run: brew install shellcheck && shellcheck --version
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+
+      - name: Lint shell scripts
+        run: |
+          # Every tracked *.sh, so a new script is linted by default. Left out:
+          # the two .functions.sh files, which are zsh and shellcheck can't
+          # parse, and five older scripts that still have findings (#96).
+          git ls-files -z -- '*.sh' \
+            ':!.functions.sh' ':!vps/.functions.sh' \
+            ':!scripts/delete-gh-issues.sh' \
+            ':!scripts/delete_files_containing_text.sh' \
+            ':!scripts/rewrite.sh' ':!vps/deploy.sh' ':!vps/nuxt.sh' |
+            xargs -0 shellcheck
+
+      # The bootstrap steps are skipped while the repo has no bootstrap.sh.
+      # No sudo: bootstrap.sh refuses to run as root.
+      - name: Bootstrap
+        if: hashFiles('bootstrap.sh') != ''
+        run: ./bootstrap.sh --ci
+
+      # bootstrap.sh reports how many things it changed as "<N> change(s)".
+      # A missing count fails too, so a run that reports nothing can't pass.
+      - name: Bootstrap again, expecting no changes
+        if: hashFiles('bootstrap.sh') != ''
+        run: |
+          log=$RUNNER_TEMP/second-run.log
+          ./bootstrap.sh --ci | tee "$log"
+          count=$(grep -Eo '[0-9]+ change\(s\)' "$log" | tail -n 1 || true)
+          if [ "$count" != '0 change(s)' ]; then
+            echo "::error::The second run reported '${count:-no change count}', expected '0 change(s)'"
+            exit 1
+          fi
