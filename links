@@ -1,4 +1,4 @@
-# Symlinks that scripts/link.sh creates, one per line:
+# Symlinks that install/50-dotfiles.sh creates, one per line:
 #
 #   <source in this repo>  ->  <target under $HOME>
 #

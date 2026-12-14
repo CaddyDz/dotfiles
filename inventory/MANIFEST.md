@@ -207,7 +207,7 @@ Values live in the named `private/` file.
 | System LaunchAgents, LaunchDaemons and privileged helpers | `auto` / `drop` | Docker items come with the `docker-desktop` cask and Microsoft items with `microsoft-auto-update`. The `org.gpgtools.*` agents and `GPGPreferences.prefPane` came with GPG Suite, which is dropped. Oracle Java and macFUSE leftovers are listed above |
 | Quick Actions in `~/Library/Services` (three Claude workflows) | `auto` | Probably created by Claude.app. Check on the VM after the cask installs, and add `~/Library/Services` to `inventory.sh` (#80) |
 | crontab | none | Empty |
-| `~/.hushlogin` | `keep T11` | Untracked. `install.sh` creates it today |
+| `~/.hushlogin` | `keep T11` | Untracked. `install/40-shell.sh` creates it |
 | `~/.oh-my-zsh` | `keep T11` | Official installer. `custom/` holds only the stock examples, so there is nothing to carry over |
 | `~/.zprofile` | `auto` | Only Docker Desktop's PATH block |
 
