@@ -42,7 +42,7 @@ function installCommandLineTools() {
 function bootstrapTerminal() {
     sudo -v # ask password beforehand
     # Hide "last login" line when starting a new terminal session
-    touch $HOME/.hushlogin
+    touch "$HOME/.hushlogin"
 }
 
 function installOMZ() {
@@ -64,7 +64,7 @@ function cloneRepo() {
 
 function symLinkDotFiles() {
     # Links everything listed in the `links` manifest, backing up real files
-    $HOME/Code/dotfiles/scripts/link.sh
+    "$HOME/Code/dotfiles/scripts/link.sh"
 }
 
 function installAll() {
@@ -80,7 +80,7 @@ function installAll() {
     unset symLinkDotFiles
 }
 
-if [ "$1" = "--force" -o "$1" = "-f" ]; then
+if [ "$1" = "--force" ] || [ "$1" = "-f" ]; then
     installAll
 else
     echo "This may overwrite existing files in your home directory."

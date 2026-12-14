@@ -135,7 +135,7 @@ fi
 		version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" 2>/dev/null || echo "?")
 		if [ -d "$app/Contents/_MASReceipt" ]; then
 			source=mas
-		elif printf '%s\n' "$cask_apps" | grep -qxF "$name"; then
+		elif grep -qxF "$name" <<<"$cask_apps"; then
 			source=cask
 		elif [[ $id == com.apple.* ]]; then
 			source=apple
