@@ -31,8 +31,8 @@ Decisions the bootstrap is built on. Each one names the module that implements i
 
 ## Privileges: run as the user, `sudo` only for root steps
 
-- `bootstrap.sh` runs as the normal admin user and refuses to run as root. Homebrew's installer aborts as root, and oh-my-zsh, the symlinks and `defaults` must run as the user or they land in root's home.
-- It asks for the sudo password once up front (`sudo -v`) and keeps the ticket alive in a background loop for the length of the run, because macOS forgets it after 5 minutes. Root-only steps (`/etc/paths`, `/etc/pam.d/sudo_local`, `pmset`, `scutil`) are each wrapped in `sudo`. Homebrew's installer finds the cached ticket by itself. (`install/00-preflight.sh`)
+- `bootstrap.sh` runs as the normal admin user and refuses to run as root, under `sudo` or as a user outside the `admin` group. Homebrew's installer aborts as root, and oh-my-zsh, the symlinks and `defaults` must run as the user or they land in root's home.
+- It asks for the sudo password once up front (`sudo -v`) and keeps the ticket alive in a background loop for the length of the run, because macOS forgets it after 5 minutes. Root-only steps (`/etc/paths`, `/etc/pam.d/sudo_local`, `pmset`, `scutil`, `softwareupdate`) are each wrapped in `as_root`. Homebrew's installer finds the cached ticket by itself. The loop is killed when the run ends, failed or not. (`install/00-preflight.sh`, `lib/sudo.sh`)
 - No `NOPASSWD`, permanent or temporary. The old `etc/sudoers` with `caddy ALL=(ALL) NOPASSWD:ALL` is gone. Touch ID for sudo via `/etc/pam.d/sudo_local` gives the same speed without a passwordless root on every new Mac. (`install/60-macos.sh`)
 - `/etc/sudoers` is never overwritten. If a sudoers rule is ever needed, it goes in `/etc/sudoers.d/` after `visudo -cf` validation. Today nothing needs one.
 - On CI (`--ci`) the runner user already has passwordless sudo, so the same script works unchanged. Decided 2026-10-21.

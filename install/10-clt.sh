@@ -14,7 +14,7 @@ if ! xcode-select -p >/dev/null 2>&1; then
 		rm -f "$clt_placeholder"
 		die "softwareupdate lists no Command Line Tools to install"
 	fi
-	sudo softwareupdate -i "$clt_label" --verbose
+	as_root softwareupdate -i "$clt_label" --verbose
 	rm -f "$clt_placeholder"
 	changed "installed $clt_label"
 fi
