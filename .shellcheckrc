@@ -1,0 +1,3 @@
+# bootstrap.sh sources lib/log.sh: follow it, looking next to the script
+external-sources=true
+source-path=SCRIPTDIR

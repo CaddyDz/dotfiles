@@ -41,16 +41,21 @@ jobs:
             ':!scripts/rewrite.sh' ':!vps/deploy.sh' ':!vps/nuxt.sh' |
             xargs -0 shellcheck
 
-      # The bootstrap steps are skipped while the repo has no bootstrap.sh.
-      # No sudo: bootstrap.sh refuses to run as root.
+      # No sudo: bootstrap.sh refuses to run as root. It reports how many things
+      # it changed as "<N> change(s)". A fresh runner has none of the links, so
+      # 0 here means the count is broken and the next step would prove nothing.
       - name: Bootstrap
-        if: hashFiles('bootstrap.sh') != ''
-        run: ./bootstrap.sh --ci
+        run: |
+          log=$RUNNER_TEMP/first-run.log
+          ./bootstrap.sh --ci | tee "$log"
+          count=$(grep -Eo '[0-9]+ change\(s\)' "$log" | tail -n 1 || true)
+          if [ -z "$count" ] || [ "$count" = '0 change(s)' ]; then
+            echo "::error::The first run reported '${count:-no change count}', expected at least 1 change"
+            exit 1
+          fi
 
-      # bootstrap.sh reports how many things it changed as "<N> change(s)".
       # A missing count fails too, so a run that reports nothing can't pass.
       - name: Bootstrap again, expecting no changes
-        if: hashFiles('bootstrap.sh') != ''
         run: |
           log=$RUNNER_TEMP/second-run.log
           ./bootstrap.sh --ci | tee "$log"
