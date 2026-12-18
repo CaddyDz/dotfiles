@@ -146,8 +146,10 @@ select_modules() {
 	done
 }
 
-# After a failed run, say which module it stopped in
+# At the end of a run, stop the sudo keep-alive and, if the run failed, say
+# which module it stopped in
 explain_stop() { # <exit status> <module>
+	stop_sudo_keepalive
 	if [ "$1" -ne 0 ]; then
 		echo "error: stopped in ${2:-bootstrap.sh} with exit status $1. Log: $LOG_FILE" >&2
 	fi
@@ -162,6 +164,9 @@ run_modules() {
 		source "$DOTFILES/install/$module.sh"
 	done
 	module=""
+	# The EXIT trap stops it after a failure, but bash 3.2 skips that trap
+	# when this subshell ends normally
+	stop_sudo_keepalive
 	echo "$CHANGES change(s)"
 }
 
@@ -169,10 +174,18 @@ main() {
 	local here=""
 	parse_args "$@"
 
-	if [ "$(id -u)" -eq 0 ]; then
+	# Here, not in a module, so --only can't skip it
+	if [ "$(id -u)" -eq 0 ] || [ -n "${SUDO_USER:-}" ]; then
 		echo "Run bootstrap.sh as your user, not with sudo: it asks for the password when it needs root" >&2
 		exit 1
 	fi
+	case " $(id -Gn) " in
+	*" admin "*) ;;
+	*)
+		echo "$(id -un) is not an administrator of this Mac. Run bootstrap.sh as one" >&2
+		exit 1
+		;;
+	esac
 	if ! $YES; then
 		confirm
 	fi
@@ -189,6 +202,8 @@ main() {
 	DOTFILES=$here
 	# shellcheck source=lib/log.sh
 	source "$DOTFILES/lib/log.sh"
+	# shellcheck source=lib/sudo.sh
+	source "$DOTFILES/lib/sudo.sh"
 	select_modules
 	logged run_modules
 }
